@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Enterprise AI Assistant</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <span class="brand">Enterprise AI</span>
+        <button id="theme-toggle" class="icon-btn" type="button" title="تغییر تم">◐</button>
+      </div>
+
+      <input id="admin-key-input" class="admin-key-input" type="password" placeholder="کلید ادمین" hidden>
+
+      <div class="upload-row">
+        <input id="doc-file-input" type="file" accept=".pdf,.md,.txt" hidden>
+        <button id="upload-btn" class="primary-btn full" type="button">+ افزودن سند</button>
+      </div>
+
+      <div class="doc-section-label">اسناد</div>
+      <ul id="doc-list" class="doc-list"></ul>
+
+      <div class="status-bar">
+        <span id="provider-badge" class="badge">mock</span>
+      </div>
+    </aside>
+
+    <main class="chat-pane">
+      <header class="chat-header">
+        <div class="mode-pills" role="group">
+          <button class="pill active" data-mode="auto" type="button">خودکار</button>
+          <button class="pill" data-mode="rag" type="button">اسناد</button>
+          <button class="pill" data-mode="sql" type="button">دیتابیس</button>
+        </div>
+      </header>
+
+      <section id="chat-feed" class="chat-feed"></section>
+
+      <form id="chat-form" class="chat-form">
+        <input
+          id="chat-input"
+          class="chat-input"
+          type="text"
+          placeholder="پرسش خود را بنویسید..."
+          autocomplete="off"
+          required
+        >
+        <button id="send-btn" class="primary-btn" type="submit">ارسال</button>
+      </form>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
