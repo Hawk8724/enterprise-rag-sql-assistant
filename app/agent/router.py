@@ -74,6 +74,7 @@ def ask_assistant(
     top_k: int = 4,
     db_path: Path | None = None,
     rag_store: HybridRAGStore | None = None,
+    allowed_departments: list[str] | None = None,
 ) -> dict[str, Any]:
     """Execute either the Safe SQL pipeline or Hybrid RAG pipeline and return structured results."""
     selected_mode = route_mode(question, mode)
@@ -103,7 +104,11 @@ def ask_assistant(
         }
 
     store = rag_store if rag_store is not None else HybridRAGStore()
-    chunks = store.search(question, top_k=top_k)
+    chunks = store.search(
+        question,
+        top_k=top_k,
+        allowed_departments=allowed_departments,
+    )
     answer, provider = synthesize_rag_answer(question, chunks)
     return {
         "mode": "rag",

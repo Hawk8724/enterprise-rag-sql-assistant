@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import AsyncIterator, Literal
 
-from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile, status
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile, status
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -25,6 +25,7 @@ class ChatRequest(BaseModel):
     question: str = Field(..., min_length=1, max_length=2000)
     mode: Literal["auto", "rag", "sql"] = "auto"
     top_k: int = Field(default=4, ge=1, le=20)
+    allowed_departments: list[str] | None = None
 
 
 class SQLRequest(BaseModel):
@@ -100,6 +101,7 @@ def create_app(
                 top_k=req.top_k,
                 db_path=target_db,
                 rag_store=store,
+                allowed_departments=req.allowed_departments,
             )
         except SQLSecurityError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -127,12 +129,19 @@ def create_app(
         status_code=status.HTTP_201_CREATED,
         dependencies=[Depends(require_admin)],
     )
-    async def upload_document(file: UploadFile = File(...)) -> dict:
+    async def upload_document(
+        file: UploadFile = File(...),
+        department: str = Form("public"),
+    ) -> dict:
         store: HybridRAGStore = application.state.rag_store
         filename = file.filename or "document.txt"
         content = await file.read()
         try:
-            return store.ingest_bytes(filename=filename, content=content)
+            return store.ingest_bytes(
+                filename=filename,
+                content=content,
+                department=department,
+            )
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 

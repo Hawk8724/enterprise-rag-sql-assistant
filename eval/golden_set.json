@@ -1,0 +1,42 @@
+[
+  {
+    "question": "مشخصات فنی پاور TS-PW-404 چیست؟",
+    "expected_doc_id": "product_catalog_guide",
+    "must_contain": "TS-PW-404"
+  },
+  {
+    "question": "کیبورد مکانیکال گیمینگ TS-KM-101 چه سوییچی دارد؟",
+    "expected_doc_id": "product_catalog_guide",
+    "must_contain": "TS-KM-101"
+  },
+  {
+    "question": "هدست گیمینگ TS-HS-303 چند کاناله است؟",
+    "expected_doc_id": "product_catalog_guide",
+    "must_contain": "TS-HS-303"
+  },
+  {
+    "question": "میکروفون استریمر TS-MIC-010 چه نوع اتصالی دارد؟",
+    "expected_doc_id": "product_catalog_guide",
+    "must_contain": "TS-MIC-010"
+  },
+  {
+    "question": "آستانه هشدار زیرفروشی در فروشگاه‌های آنلاین چند درصد است؟",
+    "expected_doc_id": "pricing_and_warranty_policy",
+    "must_contain": "۳ درصد"
+  },
+  {
+    "question": "حداکثر سقف تخفیف مجاز برای همکار B2B چقدر است؟",
+    "expected_doc_id": "pricing_and_warranty_policy",
+    "must_contain": "۸ درصد"
+  },
+  {
+    "question": "مدت گارانتی تعویض شرکتی تجهیزات گیمینگ و پاور چقدر است؟",
+    "expected_doc_id": "pricing_and_warranty_policy",
+    "must_contain": "۱۸ ماه"
+  },
+  {
+    "question": "شرایط تعمیر یا تعویض قطعه در ۶ ماه اول گارانتی چیست؟",
+    "expected_doc_id": "pricing_and_warranty_policy",
+    "must_contain": "۶ ماه"
+  }
+]
