@@ -1,56 +1,280 @@
 <!DOCTYPE html>
-<html lang="fa" dir="rtl" data-theme="dark">
+<html lang="fa" dir="rtl">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
   <title>Enterprise AI Assistant</title>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("ea-theme");
+        var scheme = saved === "light" ? "light" : "dark";
+        document.querySelector('meta[name="color-scheme"]').content = scheme;
+        document.documentElement.setAttribute("data-theme", scheme);
+      } catch (_) {
+        document.documentElement.setAttribute("data-theme", "dark");
+      }
+    })();
+  </script>
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
   <div class="app-shell">
     <aside class="sidebar">
-      <div class="sidebar-top">
-        <span class="brand">Enterprise AI</span>
-        <button id="theme-toggle" class="icon-btn" type="button" title="تغییر تم">◐</button>
+      <div class="sidebar-head">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/>
+              <path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>
+            </svg>
+          </span>
+          <span class="brand-name">Enterprise AI</span>
+        </div>
+        <button id="theme-toggle" class="icon-btn" type="button" aria-label="تغییر تم" title="تغییر تم">
+          <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+          </svg>
+          <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
       </div>
 
-      <input id="admin-key-input" class="admin-key-input" type="password" placeholder="کلید ادمین" hidden>
+      <nav class="nav-group" aria-label="بخش‌ها">
+        <button class="nav-btn active" data-view="chat" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+          </svg>
+          <span>گفتگو</span>
+        </button>
+        <button class="nav-btn" data-view="sql" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <ellipse cx="12" cy="5" rx="9" ry="3"/>
+            <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
+            <path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/>
+          </svg>
+          <span>آزمایشگاه SQL</span>
+        </button>
+        <button class="nav-btn" data-view="kb" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="8" y1="13" x2="16" y2="13"/>
+            <line x1="8" y1="17" x2="13" y2="17"/>
+          </svg>
+          <span>اسناد و ارزیابی</span>
+        </button>
+      </nav>
 
-      <div class="upload-row">
-        <input id="doc-file-input" type="file" accept=".pdf,.md,.txt" hidden>
-        <button id="upload-btn" class="primary-btn full" type="button">+ افزودن سند</button>
+      <div class="sidebar-section">
+        <div class="section-label">دسترسی دپارتمان (RAG)</div>
+        <div id="dept-filters" class="chip-grid">
+          <button class="chip-btn active" data-dept="all" type="button">همه</button>
+          <button class="chip-btn" data-dept="public" type="button">public</button>
+          <button class="chip-btn" data-dept="sales" type="button">sales</button>
+          <button class="chip-btn" data-dept="finance" type="button">finance</button>
+          <button class="chip-btn" data-dept="hr" type="button">hr</button>
+        </div>
       </div>
 
-      <div class="doc-section-label">اسناد</div>
-      <ul id="doc-list" class="doc-list"></ul>
+      <div class="sidebar-section" id="admin-box" hidden>
+        <div class="section-label">کلید ادمین</div>
+        <input id="admin-key-input" class="input" type="password" placeholder="X-Admin-Key" autocomplete="off">
+      </div>
 
-      <div class="status-bar">
-        <span id="provider-badge" class="badge">mock</span>
+      <div class="sidebar-foot">
+        <span class="status-dot" id="status-dot"></span>
+        <span id="provider-label" class="mono muted">mock</span>
       </div>
     </aside>
 
-    <main class="chat-pane">
-      <header class="chat-header">
-        <div class="mode-pills" role="group">
-          <button class="pill active" data-mode="auto" type="button">خودکار</button>
-          <button class="pill" data-mode="rag" type="button">اسناد</button>
-          <button class="pill" data-mode="sql" type="button">دیتابیس</button>
+    <main class="main-pane">
+      <!-- VIEW 1: CHAT -->
+      <section id="view-chat" class="view active">
+        <header class="topbar">
+          <div class="topbar-right">
+            <div class="seg" role="group" aria-label="مسیر پردازش">
+              <button class="seg-btn active" data-mode="auto" type="button">خودکار</button>
+              <button class="seg-btn" data-mode="rag" type="button">اسناد</button>
+              <button class="seg-btn" data-mode="sql" type="button">دیتابیس</button>
+            </div>
+            <div class="topk-wrap">
+              <span class="meta-label">Top-K</span>
+              <div class="seg seg-compact" id="topk-seg">
+                <button class="seg-btn active" data-k="4" type="button">4</button>
+                <button class="seg-btn" data-k="6" type="button">6</button>
+                <button class="seg-btn" data-k="8" type="button">8</button>
+              </div>
+            </div>
+          </div>
+          <button id="clear-chat-btn" class="ghost-btn" type="button">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"/>
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+            </svg>
+            <span>پاک کردن</span>
+          </button>
+        </header>
+
+        <div id="chat-feed" class="chat-feed">
+          <div id="empty-state" class="empty-state">
+            <div class="empty-title">Enterprise AI</div>
+            <div class="starter-grid">
+              <button class="starter-card" data-q="مدت گارانتی و سقف تخفیف همکار چقدر است؟" data-m="rag" type="button">
+                <span class="route-tag"><span class="dot dot-rag"></span>RAG</span>
+                <span class="starter-text">مدت گارانتی و سقف تخفیف همکار چقدر است؟</span>
+              </button>
+              <button class="starter-card" data-q="مشخصات فنی پاور TS-PW-404 چیست؟" data-m="rag" type="button">
+                <span class="route-tag"><span class="dot dot-rag"></span>RAG</span>
+                <span class="starter-text">مشخصات فنی پاور TS-PW-404 چیست؟</span>
+              </button>
+              <button class="starter-card" data-q="کدام کالاها زیرفروشی دارند؟" data-m="sql" type="button">
+                <span class="route-tag"><span class="dot dot-sql"></span>SQL</span>
+                <span class="starter-text">کدام کالاها زیرفروشی دارند؟</span>
+              </button>
+              <button class="starter-card" data-q="پرفروش‌ترین محصولات در فروش اخیر کدامند؟" data-m="sql" type="button">
+                <span class="route-tag"><span class="dot dot-sql"></span>SQL</span>
+                <span class="starter-text">پرفروش‌ترین محصولات در فروش اخیر کدامند؟</span>
+              </button>
+            </div>
+          </div>
         </div>
-      </header>
 
-      <section id="chat-feed" class="chat-feed"></section>
+        <form id="chat-form" class="composer">
+          <div class="composer-inner">
+            <input
+              id="chat-input"
+              class="composer-input"
+              type="text"
+              placeholder="پرسش از اسناد یا دیتابیس..."
+              autocomplete="off"
+              required
+            >
+            <button id="send-btn" class="primary-btn" type="submit">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="22" y1="2" x2="11" y2="13"/>
+                <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+              </svg>
+              <span>ارسال</span>
+            </button>
+          </div>
+        </form>
+      </section>
 
-      <form id="chat-form" class="chat-form">
-        <input
-          id="chat-input"
-          class="chat-input"
-          type="text"
-          placeholder="پرسش خود را بنویسید..."
-          autocomplete="off"
-          required
-        >
-        <button id="send-btn" class="primary-btn" type="submit">ارسال</button>
-      </form>
+      <!-- VIEW 2: SQL LAB -->
+      <section id="view-sql" class="view">
+        <header class="topbar">
+          <div class="topbar-right">
+            <span class="page-title">آزمایشگاه SQL</span>
+            <span id="sql-dialect-tag" class="route-tag"><span class="dot dot-sql"></span>sqlite · read-only</span>
+          </div>
+          <div class="topbar-actions">
+            <button id="sql-run-btn" class="primary-btn" type="button">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="5 3 19 12 5 21 5 3"/>
+              </svg>
+              <span>اجرا</span>
+            </button>
+          </div>
+        </header>
+
+        <div class="sql-layout">
+          <div class="schema-panel">
+            <div class="panel-head">
+              <span>اسکیمای مجاز</span>
+              <span id="schema-count" class="mono muted">0</span>
+            </div>
+            <div id="schema-list" class="schema-list"></div>
+          </div>
+
+          <div class="editor-panel">
+            <div class="quick-row">
+              <button class="chip-btn" data-sql="SELECT sku, name, approved_price, stock_qty FROM products ORDER BY stock_qty ASC LIMIT 10" type="button">موجودی کم</button>
+              <button class="chip-btn" data-sql="SELECT p.name, SUM(s.quantity) AS total_qty FROM sales s JOIN products p ON p.id = s.product_id GROUP BY p.name ORDER BY total_qty DESC LIMIT 10" type="button">پرفروش‌ترین</button>
+              <button class="chip-btn" data-sql="SELECT p.sku, pm.marketplace, pm.observed_price, p.approved_price FROM price_monitoring pm JOIN products p ON p.id = pm.product_id WHERE pm.observed_price < p.approved_price" type="button">زیرفروشی</button>
+              <button class="chip-btn chip-warn" data-sql="DROP TABLE products" type="button">تست Guard</button>
+            </div>
+            <textarea id="sql-editor" class="sql-editor" dir="ltr" spellcheck="false">SELECT sku, name, approved_price, stock_qty
+FROM products
+ORDER BY stock_qty ASC
+LIMIT 10;</textarea>
+            <div id="sql-output" class="sql-output"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: KNOWLEDGE BASE & EVAL -->
+      <section id="view-kb" class="view">
+        <header class="topbar">
+          <div class="topbar-right">
+            <span class="page-title">اسناد و ارزیابی</span>
+            <span id="doc-count-tag" class="mono muted">0</span>
+          </div>
+          <button id="eval-run-btn" class="ghost-btn" type="button">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+            </svg>
+            <span>اجرای ارزیابی</span>
+          </button>
+        </header>
+
+        <div class="kb-layout">
+          <div class="card">
+            <div class="card-head">
+              <span>آپلود سند</span>
+              <select id="upload-dept" class="select-compact" aria-label="دپارتمان سند">
+                <option value="public">public</option>
+                <option value="sales">sales</option>
+                <option value="finance">finance</option>
+                <option value="hr">hr</option>
+              </select>
+            </div>
+            <input id="doc-file-input" type="file" accept=".pdf,.md,.txt" hidden>
+            <div id="dropzone" class="dropzone" tabindex="0" role="button">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="17 8 12 3 7 8"/>
+                <line x1="12" y1="3" x2="12" y2="15"/>
+              </svg>
+              <span>PDF، MD یا TXT</span>
+            </div>
+            <div id="upload-status" class="upload-status"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <span>اسناد ایندکس‌شده</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>فایل</th>
+                    <th>دپارتمان</th>
+                    <th class="num">چانک</th>
+                    <th class="ltr">Hash</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="doc-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <span>مقایسه بازیابی (Golden Set)</span>
+              <span class="mono muted">BM25 · Vector · Hybrid RRF</span>
+            </div>
+            <div id="eval-panel" class="eval-panel">
+              <span class="muted">برای محاسبه Recall@5 و MRR دکمه اجرای ارزیابی را بزنید</span>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 

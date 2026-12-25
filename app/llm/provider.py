@@ -27,9 +27,10 @@ def _call_gemini(system_prompt: str, user_prompt: str) -> str:
 
 
 def _call_openai(system_prompt: str, user_prompt: str) -> str:
+    base = settings.OPENAI_BASE_URL.rstrip("/")
     with httpx.Client(timeout=25.0) as client:
         resp = client.post(
-            "https://api.openai.com/v1/chat/completions",
+            f"{base}/chat/completions",
             headers={"Authorization": f"Bearer {settings.OPENAI_API_KEY.strip()}"},
             json={
                 "model": settings.OPENAI_MODEL,

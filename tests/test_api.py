@@ -210,3 +210,68 @@ def test_admin_rbac_blocks_unauthorized_upload_and_delete(
     assert ok_del.status_code == 200
     assert ok_del.json()["deleted"] is True
 
+
+def test_schema_endpoint_masks_internal_tables(client: TestClient) -> None:
+    res = client.get("/api/schema")
+    assert res.status_code == 200
+    data = res.json()
+    names = {t["name"] for t in data["tables"]}
+    assert names == {"products", "sales", "price_monitoring"}
+    assert "internal_audit_secrets" not in names
+    assert all(t["row_count"] > 0 and len(t["columns"]) > 0 for t in data["tables"])
+
+
+def test_eval_endpoint_returns_retrieval_comparison(client: TestClient) -> None:
+    res = client.get("/api/eval?top_k=5")
+    assert res.status_code == 200
+    data = res.json()
+    assert data["top_k"] == 5
+    results = data["results"]
+    assert set(results.keys()) >= {"bm25_only", "vector_only", "hybrid_rrf"}
+    assert 0.0 <= results["hybrid_rrf"]["recall_at_k"] <= 1.0
+
+
+def test_openai_custom_base_url_for_freeai(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(settings, "LLM_PROVIDER", "openai")
+    monkeypatch.setattr(settings, "OPENAI_API_KEY", "test-freeai-key")
+    monkeypatch.setattr(settings, "OPENAI_BASE_URL", "https://www.freeai.com/api/v1")
+    monkeypatch.setattr(settings, "OPENAI_MODEL", "auto/coding:free")
+
+    seen_urls: list[str] = []
+
+    class _FakeResp:
+        def raise_for_status(self) -> None:
+            return None
+
+        def json(self) -> dict[str, Any]:
+            return {"choices": [{"message": {"content": "پاسخ تست FreeAI"}}]}
+
+    class _FakeClient:
+        def __init__(self, *args: Any, **kwargs: Any) -> None:
+            pass
+
+        def __enter__(self) -> "_FakeClient":
+            return self
+
+        def __exit__(self, *args: Any) -> None:
+            return None
+
+        def post(self, url: str, **kwargs: Any) -> _FakeResp:
+            seen_urls.append(url)
+            return _FakeResp()
+
+    import app.llm.provider as llm_provider
+
+    monkeypatch.setattr(llm_provider.httpx, "Client", _FakeClient)
+
+    res = client.post(
+        "/api/chat",
+        json={"question": "مدت گارانتی چقدر است؟", "mode": "rag"},
+    )
+    assert res.status_code == 200
+    assert res.json()["provider"] == "openai"
+    assert res.json()["answer"] == "پاسخ تست FreeAI"
+    assert seen_urls == ["https://www.freeai.com/api/v1/chat/completions"]
+

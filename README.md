@@ -86,8 +86,10 @@ docker compose --profile local-llm up --build
 
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
-| `GET` | `/api/health` | Health status, active LLM provider, and RBAC flag |
-| `POST` | `/api/chat` | Smart chat (`mode`: `auto` \| `rag` \| `sql`) |
+| `GET` | `/api/health` | Health status, active LLM provider/model, and RBAC flag |
+| `GET` | `/api/schema` | Read-only allowlisted schema & row counts (masks internal tables) |
+| `GET` | `/api/eval` | Golden-set retrieval benchmark (`bm25_only` vs `vector_only` vs `hybrid_rrf`) |
+| `POST` | `/api/chat` | Smart chat (`mode`: `auto` \| `rag` \| `sql`, `allowed_departments`) |
 | `POST` | `/api/sql/execute` | Direct read-only SQL execution guarded by `SQLGlot` |
 | `GET` | `/api/documents` | List indexed RAG documents |
 | `POST` | `/api/documents/upload` | Ingest `.pdf`, `.md`, or `.txt` (Admin RBAC) |

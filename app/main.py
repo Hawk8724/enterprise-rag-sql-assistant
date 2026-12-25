@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import secrets
+import sqlite3
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import AsyncIterator, Literal
@@ -16,9 +17,10 @@ from app.db.seed import init_demo_db
 from app.rag.sample_docs import seed_sample_documents
 from app.rag.store import HybridRAGStore
 from app.sql_engine.executor import execute_readonly_sql
-from app.sql_engine.guard import SQLSecurityError
+from app.sql_engine.guard import ALLOWED_TABLES, SQLSecurityError
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
+_EVAL_CACHE: dict[int, dict[str, dict[str, object]]] = {}
 
 
 class ChatRequest(BaseModel):
@@ -83,12 +85,69 @@ def create_app(
 
     @application.get("/api/health")
     async def health() -> dict[str, object]:
+        provider = settings.active_provider
+        model_map = {
+            "gemini": settings.GEMINI_MODEL,
+            "openai": settings.OPENAI_MODEL,
+            "anthropic": settings.ANTHROPIC_MODEL,
+            "ollama": settings.OLLAMA_MODEL,
+        }
         return {
             "status": "ok",
-            "provider": settings.active_provider,
+            "provider": provider,
+            "model": model_map.get(provider, "offline"),
             "sql_dialect": settings.SQL_DIALECT,
             "admin_protected": bool(settings.ADMIN_API_KEY.strip()),
         }
+
+    @application.get("/api/schema")
+    async def get_schema() -> dict[str, object]:
+        """Expose allowlisted tables, columns, and row counts (read-only, masks internal tables)."""
+        target_db: Path = application.state.db_path
+        resolved = target_db.resolve()
+        if not resolved.is_file():
+            raise HTTPException(status_code=404, detail="Database not found.")
+
+        ro_uri = f"{resolved.as_uri()}?mode=ro"
+        tables: list[dict[str, object]] = []
+        conn = sqlite3.connect(ro_uri, uri=True, timeout=5.0)
+        conn.row_factory = sqlite3.Row
+        try:
+            for tbl in sorted(ALLOWED_TABLES):
+                cols_raw = conn.execute(f"PRAGMA table_info({tbl})").fetchall()
+                row_count = conn.execute(f"SELECT COUNT(*) FROM {tbl}").fetchone()[0]
+                tables.append(
+                    {
+                        "name": tbl,
+                        "row_count": int(row_count),
+                        "columns": [
+                            {
+                                "name": str(c["name"]),
+                                "type": str(c["type"]),
+                                "pk": bool(c["pk"]),
+                            }
+                            for c in cols_raw
+                        ],
+                    }
+                )
+        finally:
+            conn.close()
+
+        return {
+            "dialect": settings.SQL_DIALECT,
+            "max_rows": settings.SQL_MAX_ROWS,
+            "tables": tables,
+        }
+
+    @application.get("/api/eval")
+    async def get_eval_metrics(top_k: int = 5) -> dict[str, object]:
+        """Run and cache golden-set retrieval evaluation (BM25 vs Vector vs Hybrid RRF)."""
+        bounded_k = max(1, min(10, int(top_k)))
+        if bounded_k not in _EVAL_CACHE:
+            from eval.evaluate_rag import run_evaluation
+
+            _EVAL_CACHE[bounded_k] = run_evaluation(top_k=bounded_k)
+        return {"top_k": bounded_k, "results": _EVAL_CACHE[bounded_k]}
 
     @application.post("/api/chat")
     async def chat(req: ChatRequest) -> dict:
