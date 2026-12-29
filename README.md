@@ -104,3 +104,13 @@ docker compose --profile local-llm up --build
 ```
 
 Covers SQLGlot AST injection/exfiltration Red-Team tests, read-only DB enforcement, Persian normalization, Hybrid BM25 + RRF ranking, PDF ingestion, Gemini API payload/response handling, and Admin RBAC (`403` enforcement).
+
+---
+
+## Contributing
+
+Contributions are welcome! Please open a pull request from a feature branch and ensure tests pass before merging:
+
+```powershell
+.\.venv\Scripts\python -m pytest -v
+```
